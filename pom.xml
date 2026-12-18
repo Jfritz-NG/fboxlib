@@ -37,7 +37,7 @@
     </build>
 
     <scm>
-        <developerConnection>scm:git:https://github.com/jfritz-org/fboxlib.git</developerConnection>
+        <developerConnection>scm:git:https://github.com/jfritz-ng/fboxlib.git</developerConnection>
     </scm>
 
     <distributionManagement>
