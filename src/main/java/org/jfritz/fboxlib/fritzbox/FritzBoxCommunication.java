@@ -117,25 +117,43 @@ public class FritzBoxCommunication implements IQuery {
 
     public String getJsonBoxInfo() throws IOException, PageNotFoundException, FirmwareNotDetectedException {
         String result = "";
-
-        FirmwareVersion fw = getFirmwareVersion();
-        if (fw != null) {
-            if (fw.isLowerThan(4, 80)) {
-                return result;
-            } else {
-                try {
-                    result = httpHelper.postToHttpAndGetAsString(generateUrlPrefix() + URL_JSON_BOXINFO, null);
-                } catch (InvalidSessionIdException isside) {
-                    // should not be thrown, because json_boxinfo.xml is not protected
-                } catch (ClientProtocolException cpe) {
-                    throw new ClientProtocolException("Could not get json_boxinfo.xml. " + generateUrlPrefix() + URL_JSON_BOXINFO + " " + cpe.getMessage());
-                }
-            }
+        try {
+            result = httpHelper.postToHttpAndGetAsString(generateUrlPrefix() + URL_JSON_BOXINFO, null);
+        } catch (PageNotFoundException e) {
+            // older fritzos does not have jason_boxinfo.xml
+        } catch (InvalidSessionIdException isside) {
+            // should not be thrown, because json_boxinfo.xml is not protected
+        } catch (ClientProtocolException cpe) {
+            throw new ClientProtocolException("Could not get json_boxinfo.xml. " + generateUrlPrefix() + URL_JSON_BOXINFO + " " + cpe.getMessage());
         }
         return result;
     }
 
     public FirmwareVersion getFirmwareVersion() throws IOException, FirmwareNotDetectedException, PageNotFoundException {
+        try {
+            JSonBoxinfo boxInfo = new JSonBoxinfo(this);
+            Matcher version = Pattern.compile("([0-9]+)\\.([0-9]+)\\.([0-9]+)(?:-.*)?").matcher(boxInfo.getVersion().trim());
+            if (version.matches()) {
+                FirmwareVersion firmware = new FirmwareVersion();
+                firmware.setBoxType(Integer.parseInt(version.group(1)));
+                firmware.setMajor(Byte.parseByte(version.group(2)));
+                firmware.setMinor(Byte.parseByte(version.group(3)));
+                firmware.setRevision(Integer.parseInt(boxInfo.getRevision().trim()));
+                firmware.setName(boxInfo.getName());
+                firmware.setAnnex(boxInfo.getAnnex());
+                firmware.setBranding(boxInfo.getOem());
+                firmware.setLanguage(boxInfo.getLang().isEmpty() ? "de" : boxInfo.getLang());
+                return firmware;
+            }
+        } catch (IOException e) {
+            // Fallback to system_status if BoxInfo: cannot be read.
+        } catch (PageNotFoundException e) {
+            // Fallback to system_status if BoxInfo: is unavailable.
+        } catch (FirmwareNotDetectedException e) {
+            // Fallback to system_status if BoxInfo: cannot be detected.
+        } catch (NumberFormatException e) {
+            // Fallback to system_status if BoxInfo: contains invalid version data.
+        }
         SystemStatus systemStatus = new SystemStatus();
         return systemStatus.getFWVersionFromSystemStatus(this);
     }

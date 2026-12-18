@@ -9,7 +9,6 @@ import org.jfritz.fboxlib.exceptions.LoginBlockedException;
 import org.jfritz.fboxlib.exceptions.PageNotFoundException;
 import org.jfritz.fboxlib.fritzbox.FirmwareVersion;
 import org.jfritz.fboxlib.fritzbox.FritzBoxCommunication;
-import org.jfritz.fboxlib.fritzbox.SystemStatus;
 
 import java.io.IOException;
 import java.util.Vector;
@@ -38,10 +37,9 @@ public class FritzLogin {
     private String lastUserName = "";
 
     public LoginMethod detectLoginMethod(final FritzBoxCommunication fbc) throws IOException, PageNotFoundException {
-        SystemStatus systemStatus = new SystemStatus();
         loginMode = LoginMode.PASSWORD;
         try {
-            fwVersion = systemStatus.getFWVersionFromSystemStatus(fbc);
+            fwVersion = fbc.getFirmwareVersion();
             loginMethod = getLoginMethodByFirmware(fwVersion);
 
             if (loginMethod == LoginMethod.SidLua) {
